@@ -2415,7 +2415,7 @@ window.addEventListener('unhandledrejection', ev=> showGlobalError('การท
 
 // ===================== AUTO UPDATE CHECK =====================
 // เวลาออกเวอร์ชันใหม่: แก้เลขใน APP_VERSION (index.html) และ version.json ให้ตรงกัน แล้วอัปโหลดทั้งสองไฟล์
-const APP_VERSION = '2026.11.25-5';
+const APP_VERSION = '2026.12.02-1';
 let _updPrompting = false;
 async function checkAppUpdate(){
   if(_updPrompting) return;
@@ -3099,7 +3099,7 @@ $('#btn-process').on('click',async function(){
       });
     }
     // [job-fix] สร้างใบงานหลังบันทึกรายการสำเร็จเท่านั้น และถ้าสร้างใบงานพลาดให้ย้อนลบรายการ ไม่ให้เกิดใบงานว่าง/รายการค้าง
-    await DB.post('items',inserts);
+    await DB.post('items',uniformKeys(inserts));
     try{ await DB.post('job_orders',{doc_num:docNum,creator_name:CU.name,status:'completed',created_at:new Date().toISOString()}); }
     catch(e){ try{await DB.delete('items',`doc_num=eq.${docNum}`);}catch(_){} throw e; }
     // [photos] อัปโหลดรูปหลังบันทึกรายการสำเร็จ — ถ้าพลาดไม่ทำให้การออกรหัสล้ม
@@ -4102,6 +4102,13 @@ function resolveCgdImport(v){
   const hit=rows.find(g=>String(g.cgd_code||'').trim()===t) || rows.find(g=>String(g.cgd_full||'').trim()===t);
   return hit ? (hit.cgd_full||hit.cgd_code||t) : t;
 }
+// PostgREST ไม่รับ bulk insert ที่แต่ละแถวมี key ไม่เท่ากัน (PGRST102) — คอลัมน์ที่ใส่เฉพาะแถวที่กรอก (ผู้จำหน่าย/ผู้แทน/เบอร์โทร/CGD/หมวดรายได้)
+// จึงต้องเติม null ให้แถวที่ไม่มี เมื่อมีอย่างน้อย 1 แถวที่ใช้คอลัมน์นั้น (ถ้าไม่มีแถวไหนใช้เลย คอลัมน์นั้นจะไม่ถูกส่ง)
+function uniformKeys(rows){
+  const keys=new Set();
+  rows.forEach(r=>Object.keys(r).forEach(k=>keys.add(k)));
+  return rows.map(r=>{ const o={...r}; keys.forEach(k=>{ if(!(k in o)) o[k]=null; }); return o; });
+}
 // จับคู่รหัสหมวดรายได้ที่กรอกในไฟล์ กับตารางหมวดรายได้ → ได้ค่า rev_full แบบเดียวกับที่เลือกในฟอร์ม (ไม่พบ = เก็บตามที่กรอก)
 function resolveRevImport(v){
   const t=String(v==null?'':v).trim();
@@ -4272,7 +4279,7 @@ async function processExcelImport(type){
         if(!inserts.length){
           return Swal.fire('ไม่มีข้อมูลที่นำเข้าได้','ตรวจสอบว่ากรอกคอลัมน์ MSType, ItemName และ Cost เป็นตัวเลขหรือไม่','warning');
         }
-        await DB.post('items',inserts);
+        await DB.post('items',uniformKeys(inserts));
         try{ await DB.post('job_orders',{doc_num:docNum,creator_name:CU.name,status:'completed',created_at:new Date().toISOString()}); }
         catch(e){ try{await DB.delete('items',`doc_num=eq.${docNum}`);}catch(_){} throw e; }
         for(const[code,val]of Object.entries(runMap))await DB.patch('db_mstype',`group_code=eq.${code}`,{last_running_no:val});
