@@ -2415,7 +2415,7 @@ window.addEventListener('unhandledrejection', ev=> showGlobalError('การท
 
 // ===================== AUTO UPDATE CHECK =====================
 // เวลาออกเวอร์ชันใหม่: แก้เลขใน APP_VERSION (index.html) และ version.json ให้ตรงกัน แล้วอัปโหลดทั้งสองไฟล์
-const APP_VERSION = '2026.12.02-1';
+const APP_VERSION = '2026.12.04-1';
 let _updPrompting = false;
 async function checkAppUpdate(){
   if(_updPrompting) return;
@@ -4064,7 +4064,7 @@ async function exportCSV(mode){
         r.purchase_item||'N',r.sales_item||'N',r.inventory_item||'N',
         r.u_ntt_interface||'N',
         r.manage_serial_numbers||'N',r.manage_batch_numbers||'N',
-        r.main_supplier||'',r.supplier_catalog_no||'',
+        '',r.supplier_catalog_no||'',  // MainSupplier ต้องเป็นรหัส Vendor (CardCode) ใน SAP — ช่องผู้จำหน่ายในระบบเป็นชื่อบริษัท จึงไม่ส่งไป DTW
         r.purchase_vat_group||'IEH07',r.sales_vat_group||'OEH00',
         r.wt_liable||'Y',
         resolveUomGroup(r.uom_group_entry),
